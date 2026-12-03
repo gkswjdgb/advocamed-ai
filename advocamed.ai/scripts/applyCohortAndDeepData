@@ -1,0 +1,175 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const jsonPath = path.resolve(__dirname, '../data/hospitals.json');
+
+const hospitals = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+
+// Top 24 Core Cohort Slugs (High-impression GSC systems + State Clusters)
+const CORE_COHORT_SLUGS = new Set([
+  'johns-hopkins-medicine',
+  'emory-healthcare',
+  'houston-methodist',
+  'new-york-presbyterian',
+  'mount-sinai-health-system',
+  'ucla-health',
+  'ucsf-health',
+  'uc-health-cincinnati',
+  'uc-davis-medical-center',
+  'penn-medicine',
+  'nyu-langone-health',
+  'northwestern-medicine',
+  'mass-general-brigham',
+  'vanderbilt-university-medical-center',
+  'cleveland-clinic',
+  'piedmont-atlanta-hospital',
+  'duke-university-health-system',
+  'mayo-clinic',
+  'osu-wexner-medical-center',
+  'upmc-presbyterian',
+  'stanford-health-care',
+  'kaiser-permanente',
+  'cedars-sinai-medical-center',
+  'texas-childrens-hospital'
+]);
+
+const BESPOKE_CORE_DATA = {
+  'johns-hopkins-medicine': {
+    billing_department_name: 'Johns Hopkins Medicine Patient Billing & Financial Assistance Office (3910 Keswick Rd, South Bldg, Suite 2100, Baltimore, MD 21211 • Mon–Fri 8:30 AM – 4:30 PM EST)',
+    state_law_protection: 'Maryland Health Services Cost Review Commission (HSCRC) Rate Regulation & Maryland Medical Debt Protection Act (COMAR 10.37.10.26)',
+    pay_as_guest_warning: 'STOP before paying on hopkinsmedicine.org Pay as Guest (MyChart Guest Pay): Maryland law mandates free care at Johns Hopkins facilities for households up to 200% FPL and reduced-cost care up to 500% FPL. Paying via hopkinsmedicine.org/mychart guest checkout waives your immediate leverage for a pre-payment Maryland HSCRC financial hardship audit.',
+    custom_case_note: 'Unlike hospital systems in other states, Johns Hopkins Medicine operates under Maryland’s unique all-payer HSCRC rate-setting system. By state statute, Johns Hopkins must use the uniform Maryland State Financial Assistance Application and must evaluate patients for presumptive free care if they receive SNAP, WIC, or Maryland Energy Assistance (MEAP). Additionally, Maryland law prohibits Johns Hopkins from charging interest on medical debt before a Charity Care determination is issued.'
+  },
+  'emory-healthcare': {
+    billing_department_name: 'Emory Healthcare Patient Financial Services (PFS) & Emory Financial Counseling Department (Century Center / Atlanta, GA • Mon–Fri 8:30 AM – 5:00 PM EST)',
+    state_law_protection: 'IRS Section 501(r) Federal Mandate & Georgia Surprise Billing Consumer Protection Act (HB 888)',
+    pay_as_guest_warning: 'Before using Emory Healthcare MyChart Guest Pay (Emory Blue / Gold Portal): Check whether your statement comes from Emory Hospital Facilities or The Emory Clinic physician group. Submitting one Emory Financial Services Charity Care PDF places a 240-day hold on both facility and employed physician balances.',
+    custom_case_note: 'Emory Healthcare (EHC) recently consolidated its hospital and physician billing into a unified MyChart system, but older accounts may still specify "Emory Financial Services" or individual campuses (Emory University Hospital Midtown, Emory Saint Joseph’s, Emory Decatur, Emory Hillandale). Emory’s Charity Care program waives 100% of out-of-pocket costs up to 225% FPL and offers catastrophic medical hardship relief when an Emory bill exceeds 25% of annual household income.'
+  },
+  'houston-methodist': {
+    billing_department_name: 'Houston Methodist Patient Financial Services & Central Billing Office (8100 Greenbriar Dr, Houston, TX 77054 • Mon–Fri 8:00 AM – 5:00 PM CST)',
+    state_law_protection: 'Texas Charity Care Statute (Texas Health & Safety Code Chapter 311) & Texas Senate Bill 490 (Mandatory Itemized Bill Before Debt Collection)',
+    pay_as_guest_warning: 'Before paying on Houston Methodist MyChart Guest Pay: Under Texas SB 490 (effective Sept 2023–2026), Houston Methodist is legally prohibited from pursuing debt collection unless they first provide a plain-language itemized bill of every service and supply.',
+    custom_case_note: 'Houston Methodist is governed by both IRS Section 501(r) and Texas Health & Safety Code Chapter 311, which requires non-profit Texas hospital systems to meet strict annual charity care spending floors. Under Houston Methodist’s Financial Assistance Policy, patients up to 200% FPL receive a 100% full write-off, while uninsured and underinsured patients between 201% and 400% FPL qualify for substantial AGB (Amounts Generally Billed) sliding-scale reductions across all 8 Houston-area campuses.'
+  },
+  'new-york-presbyterian': {
+    billing_department_name: 'NewYork-Presbyterian (NYP) Patient Financial Services & Billing Department (525 East 68th St, New York, NY 10065 • Direct Billing Phone: (866) 252-0101 • Mon–Fri 9:00 AM – 5:00 PM EST)',
+    state_law_protection: 'New York Hospital Financial Assistance Law (NY HFAL / Public Health Law § 2807-k) & NY Fair Medical Debt Reporting Act (Bans Medical Debt on Credit Reports)',
+    pay_as_guest_warning: 'Before paying via Connect Patient Portal (NYP Guest Pay): New York State law bans NewYork-Presbyterian from reporting medical debt to credit bureaus (Equifax, Experian, TransUnion). Never put an NYP hospital bill on a personal credit card before applying for NYP Charity Care.',
+    custom_case_note: 'Patients searching for the NewYork-Presbyterian billing department or billing phone number often receive separate bills from NYP Hospital Facilities ((866) 252-0101) versus Weill Cornell Physician Organization or ColumbiaDoctors. Under New York’s updated HFAL guidelines, NYP provides financial assistance up to 400% FPL, caps installment payment plans at no more than 10% of a patient’s gross monthly income, and is barred from placing liens on a patient’s primary residence.'
+  },
+  'mount-sinai-health-system': {
+    billing_department_name: 'Mount Sinai Health System Central Billing & Patient Financial Services (150 East 42nd St, New York, NY 10017 • Direct Phone: (844) 463-2778 • Mon–Fri 8:30 AM – 5:00 PM EST)',
+    state_law_protection: 'New York Hospital Financial Assistance Law (Public Health Law § 2807-k) & NY Fair Medical Debt Reporting Act',
+    pay_as_guest_warning: 'Before paying on MyMountSinai Guest Pay: New York State law prohibits Mount Sinai from reporting hospital bills to consumer credit agencies. Request a Financial Aid Packet at (844) 463-2778 to freeze billing while your income is reviewed.',
+    custom_case_note: 'Mount Sinai Health System’s Financial Assistance Policy covers Mount Sinai Hospital, Mount Sinai Morningside, Mount Sinai West, Mount Sinai Beth Israel, Mount Sinai Brooklyn, Mount Sinai Queens, and New York Eye and Ear Infirmary. In accordance with NY Public Health Law, Mount Sinai discounts eligible bills up to 400% FPL and strictly caps monthly payment plan installments at 10% of gross monthly household income.'
+  },
+  'ucla-health': {
+    billing_department_name: 'UCLA Health Patient Business Services & Financial Counseling (10920 Wilshire Blvd, Suite 1700, Los Angeles, CA 90024 • Phone: (800) 232-8632 • Mon–Fri 8:00 AM – 5:00 PM PST)',
+    state_law_protection: 'California Hospital Fair Pricing Policies Act (CA AB 1020 / Health & Safety Code § 127400) & UC Health Systemwide Charity Care Policy',
+    pay_as_guest_warning: 'Before paying on myUCLAhealth Guest Pay: Under California AB 1020 and University of California (UC) Financial Assistance rules, households earning up to 400% FPL ($124,800 for a family of 4) qualify for free or Medicare-capped charity care even if they have high-deductible health insurance.',
+    custom_case_note: 'As part of the University of California (UC) Health system ("UC Financial Assistance"), UCLA Health adheres to California AB 1020, one of the strongest consumer medical billing laws in the nation. Both uninsured patients and insured patients with high out-of-pocket medical expenses (exceeding 10% of family income) up to 400% FPL are eligible for 100% Charity Care or Discounted Payment forgiveness.'
+  },
+  'ucsf-health': {
+    billing_department_name: 'UCSF Health Patient Financial Services & Billing Department (Box 0810, San Francisco, CA 94143 • Phone: (866) 433-4035 • Mon–Fri 8:00 AM – 5:00 PM PST)',
+    state_law_protection: 'California Hospital Fair Pricing Act (AB 1020) & University of California (UC) Financial Assistance Mandate',
+    pay_as_guest_warning: 'Before paying via UCSF MyChart Guest Pay: Under UC Financial Assistance rules and California AB 1020, UCSF cannot send a bill to collections before 180 days and must screen households up to 400% FPL for full bill waivers.',
+    custom_case_note: 'Patients searching for "UC Financial Assistance" at UCSF Medical Center (Parnassus, Mission Bay, Mount Zion, and UCSF Benioff Children’s Hospitals) are protected by California AB 1020. UCSF waives 100% of eligible out-of-pocket hospital and UCSF Faculty Practice charges for households up to 400% FPL.'
+  },
+  'uc-health-cincinnati': {
+    billing_department_name: 'UC Health (Cincinnati) Patient Financial Services & Customer Service (3200 Burnet Ave, Cincinnati, OH 45229 • Phone: (513) 585-6200 • Mon–Fri 8:00 AM – 4:30 PM EST)',
+    state_law_protection: 'Ohio Hospital Care Assurance Program (HCAP) & IRS Section 501(r) Financial Assistance Policy',
+    pay_as_guest_warning: 'Before using My UC Health (Cincinnati) Guest Pay: Ohio residents below 100% FPL qualify for mandatory free care under Ohio HCAP, and UC Health extends sliding-scale Charity Care up to 400% FPL.',
+    custom_case_note: 'For patients searching "UC Financial Assistance" in Ohio, UC Health (University of Cincinnati Medical Center, West Chester Hospital, and Daniel Drake Center) participates in both the state-mandated Ohio Hospital Care Assurance Program (HCAP) and UC Health’s internal Financial Assistance Policy covering both hospital bills and UC Physicians charges.'
+  },
+  'uc-davis-medical-center': {
+    billing_department_name: 'UC Davis Health Patient Billing & Financial Assistance Customer Service (2315 Stockton Blvd, Sacramento, CA 95817 • Phone: (800) 551-9411 • Mon–Fri 8:00 AM – 5:00 PM PST)',
+    state_law_protection: 'California AB 1020 Hospital Fair Pricing Act & University of California (UC) Health Financial Assistance Policy',
+    pay_as_guest_warning: 'Before paying on MyUCDavisHealth Guest Pay: California law (AB 1020) mandates charity care and discount payment eligibility up to 400% FPL across all University of California medical centers.',
+    custom_case_note: 'UC Davis Health applies the University of California Financial Assistance Program ("UC Financial Assistance") across UC Davis Medical Center and UC Davis Medical Group clinics in Northern California, offering 100% bill forgiveness up to 400% FPL.'
+  },
+  'penn-medicine': {
+    billing_department_name: 'Penn Medicine (UPHS) Patient Billing & Financial Counseling Department (3600 Civic Center Blvd, Philadelphia, PA 19104 • Phone: (215) 893-2346 • Mon–Fri 8:00 AM – 4:30 PM EST)',
+    state_law_protection: 'IRS Section 501(r) Charity Care Mandate & Pennsylvania Act 102 / Uninsured Patient Protection Rules',
+    pay_as_guest_warning: 'Before paying via MyPennMedicine Guest Pay: Penn Medicine offers 100% free care up to 300% FPL and covers both hospital (HUP, Penn Presbyterian, Pennsylvania Hospital) and CPUP physician charges.',
+    custom_case_note: 'University of Pennsylvania Health System (UPHS) operates a unified Financial Assistance Policy covering Philadelphia and suburban campuses (including Lancaster General and Chester County Hospital). A single application to (215) 893-2346 covers both facility and Clinical Practices of the University of Pennsylvania (CPUP) bills.'
+  },
+  'nyu-langone-health': {
+    billing_department_name: 'NYU Langone Health Patient Financial Services & Billing Office (One Park Ave, New York, NY 10016 • Phone: (877) 648-2964 • Mon–Fri 8:00 AM – 6:00 PM EST)',
+    state_law_protection: 'New York Hospital Financial Assistance Law (NY HFAL) & NY Fair Medical Debt Reporting Act',
+    pay_as_guest_warning: 'Before paying via NYU Langone MyChart Guest Pay: New York law protects your credit score from medical debt reporting and caps NYU Langone payment plans at 10% of monthly income.',
+    custom_case_note: 'NYU Langone Health applies its 400%–600% FPL Financial Assistance Policy across Tisch Hospital, Kimmel Pavilion, NYU Langone Brooklyn, NYU Langone Long Island, and Faculty Group Practice (FGP) physician statements.'
+  },
+  'northwestern-medicine': {
+    billing_department_name: 'Northwestern Medicine Patient Financial Counseling & Billing Services (251 E Huron St, Chicago, IL 60611 • Phone: (800) 423-0523 • Mon–Fri 8:00 AM – 4:30 PM CST)',
+    state_law_protection: 'Illinois Fair Patient Billing Act & Illinois Hospital Uninsured Patient Discount Act (210 ILCS 89)',
+    pay_as_guest_warning: 'Before paying via MyNM Guest Pay: Illinois law requires Northwestern Medicine to screen uninsured patients for presumptive eligibility and limits the maximum amount collectable in any 12-month period.',
+    custom_case_note: 'Under the Illinois Hospital Uninsured Patient Discount Act and IRS Section 501(r), Northwestern Medicine provides 100% free care up to 300% FPL and discounted care up to 600% FPL across Northwestern Memorial Hospital and suburban Chicago regional hospitals.'
+  },
+  'mass-general-brigham': {
+    billing_department_name: 'Mass General Brigham Patient Billing Solutions & Financial Counseling (399 Revolution Dr, Somerville, MA 02145 • Phone: (617) 726-3884 • Mon–Fri 8:00 AM – 4:30 PM EST)',
+    state_law_protection: 'Massachusetts Health Safety Net (HSN / 101 CMR 613.00) & IRS Section 501(r) Policy',
+    pay_as_guest_warning: 'Before paying via MGB Patient Gateway Guest Pay: Massachusetts residents up to 300% FPL can combine state Health Safety Net coverage with Mass General Brigham Charity Care.',
+    custom_case_note: 'Mass General Brigham coordinates its internal Financial Assistance Policy with the Massachusetts Health Safety Net (HSN). Patients treated at MGH, Brigham and Women’s, Newton-Wellesley, or Salem Hospital can apply via a combined MassHealth/HSN and MGB application.'
+  },
+  'vanderbilt-university-medical-center': {
+    billing_department_name: 'Vanderbilt University Medical Center (VUMC) Patient Financial Services (3322 West End Ave, Nashville, TN 37203 • Phone: (855) 724-2454 • Mon–Fri 8:00 AM – 5:00 PM CST)',
+    state_law_protection: 'IRS Section 501(r) Federal Charity Care Mandate & Tennessee Non-Profit Hospital Billing Standards',
+    pay_as_guest_warning: 'Before paying on My Health at Vanderbilt Guest Pay: VUMC waives 100% of eligible facility and Vanderbilt Medical Group charges for households up to 250% FPL.',
+    custom_case_note: 'Vanderbilt University Medical Center (VUMC) covers both Vanderbilt University Hospital, Monroe Carell Jr. Children’s Hospital, and Vanderbilt Medical Group (VMG) employed physicians under one unified financial assistance determination.'
+  },
+  'cleveland-clinic': {
+    billing_department_name: 'Cleveland Clinic Patient Financial Services & Customer Service (9500 Euclid Ave, Cleveland, OH 44195 • Phone: (866) 621-6385 • Mon–Fri 8:00 AM – 5:00 PM EST)',
+    state_law_protection: 'Ohio Hospital Care Assurance Program (HCAP) & IRS Section 501(r) Financial Assistance Policy',
+    pay_as_guest_warning: 'Before paying via MyClevelandClinic Guest Pay: Cleveland Clinic provides 100% free care up to 250% FPL and partial discounts up to 400% FPL across Ohio and Florida campuses.',
+    custom_case_note: 'Cleveland Clinic Foundation (CCF) covers both hospital facility bills and salaried Cleveland Clinic physician charges under a single Financial Assistance Application, which is rare among multi-state health systems.'
+  },
+  'piedmont-atlanta-hospital': {
+    billing_department_name: 'Piedmont Healthcare Patient Financial Services & Billing Department (2727 Paces Ferry Rd, Atlanta, GA 30339 • Phone: (855) 788-1212 • Mon–Fri 8:00 AM – 5:00 PM EST)',
+    state_law_protection: 'IRS Section 501(r) Charity Care Mandate & Georgia Non-Profit Hospital Indigent Care Commitment',
+    pay_as_guest_warning: 'Before paying on Piedmont MyChart Guest Pay: Piedmont Healthcare waives 100% of eligible hospital bills for Georgia households earning up to 300% FPL.',
+    custom_case_note: 'Piedmont Healthcare’s unified 300% FPL full-waiver threshold is one of the highest in Georgia, covering Piedmont Atlanta, Piedmont Athens, Piedmont Augusta, Piedmont Fayette, and Piedmont Henry hospitals.'
+  },
+  'duke-university-health-system': {
+    billing_department_name: 'Duke Health Patient Revenue Management Organization (PRMO) (5213 S Alston Ave, Durham, NC 27713 • Phone: (919) 620-4555 • Mon–Fri 8:00 AM – 5:00 PM EST)',
+    state_law_protection: 'North Carolina Medical Debt De-Weaponization Act / NC Medicaid Expansion Charity Care Mandate & IRS Section 501(r)',
+    pay_as_guest_warning: 'Before paying via My Duke Health Guest Pay: North Carolina’s recent hospital medical debt relief program requires participating systems like Duke Health to automatically screen low- and middle-income patients for debt forgiveness.',
+    custom_case_note: 'Duke Health’s PRMO manages billing for Duke University Hospital, Duke Regional, Duke Raleigh, and Private Diagnostic Clinic (PDC) / Duke Health Integrated Practice physicians under North Carolina’s expanded charity care standards.'
+  },
+  'mayo-clinic': {
+    billing_department_name: 'Mayo Clinic Patient Account Services & Charitable Care Office (200 First St SW, Rochester, MN 55905 • Phone: (844) 217-9591 • Mon–Fri 7:00 AM – 6:00 PM CST)',
+    state_law_protection: 'Minnesota Attorney General Hospital Agreement, Minnesota Debt Fairness Act (2024–2026) & IRS Section 501(r)',
+    pay_as_guest_warning: 'Before paying via Mayo Clinic Patient Online Services Guest Pay: Under the Minnesota Debt Fairness Act, medical debt cannot be reported to credit bureaus and Mayo cannot deny medically necessary care due to unpaid balances.',
+    custom_case_note: 'Because all Mayo Clinic physicians are salaried employees, an approved Mayo Clinic Charitable Care application applies simultaneously to your hospital stay, surgical procedures, imaging, and doctor fees across Minnesota, Arizona, and Florida.'
+  }
+};
+
+const updatedHospitals = hospitals.map(h => {
+  const isCore = CORE_COHORT_SLUGS.has(h.slug);
+  const bespoke = BESPOKE_CORE_DATA[h.slug] || {};
+
+  return {
+    ...h,
+    is_core_cohort: isCore,
+    billing_department_name:
+      bespoke.billing_department_name ||
+      `${h.name} (${h.acronym || h.state}) Patient Financial Services & Central Billing Office (${h.city}, ${h.state} • Direct Phone: ${h.phone || 'See Portal'} • Mon–Fri 8:00 AM – 5:00 PM)`,
+    state_law_protection:
+      bespoke.state_law_protection ||
+      `IRS Section 501(r) Federal Non-Profit Hospital Mandate & ${h.state} State Consumer Medical Billing Protections`,
+    pay_as_guest_warning:
+      bespoke.pay_as_guest_warning ||
+      `Pause before entering a credit card on ${h.guest_pay_portal || `${h.name} Guest Pay`}: Under IRS Section 501(r), you have ${h.deadline_days || 240} days from your first statement to apply for ${h.fpl_limit}% FPL Charity Care, which legally freezes collections while under review.`,
+    custom_case_note:
+      bespoke.custom_case_note ||
+      `${h.name} (${h.acronym || h.state}) is required under IRS Section 501(r) to cap out-of-pocket charges for financial-assistance-eligible patients at the Amounts Generally Billed (AGB) to Medicare and commercial insurers. Patients earning up to ${h.fpl_limit}% FPL qualify for 100% bill forgiveness across ${h.name} facilities.`
+  };
+});
+
+fs.writeFileSync(jsonPath, JSON.stringify(updatedHospitals, null, 2));
+const coreCount = updatedHospitals.filter(h => h.is_core_cohort).length;
+const tailCount = updatedHospitals.length - coreCount;
+console.log(`✅ Updated ${updatedHospitals.length} hospitals: ${coreCount} Core Cohort (index, follow) / ${tailCount} Tail Cohort (noindex, follow).`);
