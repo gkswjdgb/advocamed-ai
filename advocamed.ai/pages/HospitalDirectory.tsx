@@ -3,24 +3,24 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { hospitals } from '../data/hospitals';
 import SEO from '../components/SEO';
 
-// Top 16 High-Impression Search Console Priority Hospitals (Targeting Rank 8-10.7 -> Top 3 Jump)
+// Top High-Impression Search Console Core Cohort Hospitals (Targeting Rank 11-15 -> Top 3 Recovery)
 const PRIORITY_HOSPITAL_SLUGS = [
+  'johns-hopkins-medicine',
   'emory-healthcare',
+  'houston-methodist',
+  'new-york-presbyterian',
+  'mount-sinai-health-system',
+  'ucla-health',
+  'ucsf-health',
+  'uc-health-cincinnati',
+  'penn-medicine',
   'nyu-langone-health',
   'northwestern-medicine',
-  'johns-hopkins-medicine',
-  'new-york-presbyterian',
   'mass-general-brigham',
   'vanderbilt-university-medical-center',
-  'ucla-health',
   'cleveland-clinic',
   'piedmont-atlanta-hospital',
-  'penn-medicine',
-  'duke-university-health-system',
-  'mayo-clinic',
-  'osu-wexner-medical-center',
-  'mount-sinai-health-system',
-  'upmc-presbyterian'
+  'duke-university-health-system'
 ];
 
 const STATE_CLUSTERS = [
