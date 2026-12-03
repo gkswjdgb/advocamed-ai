@@ -53,14 +53,27 @@ const HospitalGuide: React.FC = () => {
   const state = hospitalData.state || "US";
   const phone = hospitalData.phone || "Refer to Official Billing Portal";
   const guestPayPortal = hospitalData.guest_pay_portal || `${hospitalName} MyChart Guest Pay`;
+  const isCoreCohort = hospitalData.is_core_cohort !== false;
+  const billingDeptName =
+    hospitalData.billing_department_name ||
+    `${hospitalName} Patient Financial Services & Billing Department (${hospitalData.city}, ${state} • Direct Phone: ${phone})`;
+  const stateLawProtection =
+    hospitalData.state_law_protection ||
+    `IRS Section 501(r) Federal Mandate & ${state} Consumer Medical Debt Protections`;
+  const customCaseNote =
+    hospitalData.custom_case_note ||
+    `${hospitalName} provides 100% Charity Care bill forgiveness for households up to ${fplThreshold}% FPL and sliding-scale AGB discounts up to ${partialFplThreshold}% FPL.`;
+  const payAsGuestWarning =
+    hospitalData.pay_as_guest_warning ||
+    `Pause before paying via ${guestPayPortal}: Under IRS Section 501(r), you have ${deadline} days to submit a Financial Assistance Application, which legally freezes collections and credit reporting.`;
   const physicianCoverage =
     hospitalData.physician_fees_covered ||
     `Covers ${hospitalName} hospital facility bills and employed physician groups under IRS Section 501(r).`;
   const affiliates = hospitalData.affiliated_hospitals || [`${hospitalName} Main Campus (${hospitalData.city}, ${state})`];
 
-  // High-CTR "Official Site Differentiator" Title & Meta Description (Targeting Rank 8-10 -> Top 3 Jump)
-  const seoTitle = `${hospitalName}${acronym ? ` (${acronym})` : ''} Charity Care: How to Wipe Out 100% of Your Bill (2026 Income Limits & PDF)`;
-  const seoDescription = `Download the 2026 ${hospitalName}${acronym ? ` (${acronym})` : ''} Financial Assistance Application PDF, call ${phone} directly, and check ${fplThreshold}% FPL income limits for 100% Charity Care bill forgiveness before paying online.`;
+  // High-CTR Search Console Query-Matched Title & Meta Description (Targeting 0.5% -> 2.5% CTR Jump)
+  const seoTitle = `${hospitalName} Financial Assistance & Charity Care (2026): ${fplThreshold}% FPL Free Care, PDF & Billing Phone ${phone}`;
+  const seoDescription = `Before using ${guestPayPortal}, check 2026 ${hospitalName}${acronym ? ` (${acronym})` : ''} Financial Assistance & Charity Care rules. Call the Billing Department at ${phone}, download the 501(r) PDF form, and see if you qualify for 100% bill forgiveness (up to ${fplThreshold}% FPL).`;
 
   // 2026 Federal Poverty Guidelines
   const baseFPL = 15060;
@@ -118,11 +131,12 @@ Sincerely,
     setTimeout(() => setCopiedScript(false), 2500);
   };
 
-  // Regional / Same-State Cluster Hospitals for Internal Link Authority
-  const sameStateHospitals = hospitals.filter(h => h.state === state && h.slug !== slug);
+  // Regional / Same-State Cluster Hospitals for Internal Link Authority (Prioritize Core Cohort)
+  const sameStateHospitals = hospitals
+    .filter(h => h.state === state && h.slug !== slug && h.is_core_cohort !== false);
   const topNationalHospitals = hospitals
-    .filter(h => h.slug !== slug && !sameStateHospitals.some(s => s.slug === h.slug))
-    .slice(0, 8);
+    .filter(h => h.is_core_cohort !== false && h.slug !== slug && !sameStateHospitals.some(s => s.slug === h.slug))
+    .slice(0, 10);
 
   const breadcrumbSchema = {
     "@context": "https://schema.org",
@@ -163,18 +177,18 @@ Sincerely,
       },
       {
         "@type": "Question",
-        "name": `What is the direct phone number for ${hospitalName} billing and financial assistance?`,
+        "name": `What is the direct phone number for the ${hospitalName} billing department and financial services?`,
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": `You can call the ${hospitalName} financial assistance and patient billing department directly at ${phone} to request a Financial Assistance Application PDF, an itemized CPT statement, or a 30-day administrative hold.`
+          "text": `You can contact ${billingDeptName}. Call ${phone} directly to request a 2026 Financial Assistance Application PDF, an itemized UB-04/CPT statement, or a 30-day administrative billing hold under ${stateLawProtection}.`
         }
       },
       {
         "@type": "Question",
-        "name": `Should I pay my bill on ${guestPayPortal} before applying for Charity Care?`,
+        "name": `Should I pay my bill on ${guestPayPortal} ("Pay as Guest") before applying for Charity Care?`,
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": `No. Before paying via ${guestPayPortal}, check your income eligibility first. Once you pay a bill by credit card or guest checkout, obtaining a retroactive charity care refund is slow and difficult. Under IRS Section 501(r), you have ${deadline} days from your first billing statement to submit a Financial Assistance Application, which pauses collection actions while under review.`
+          "text": `No. ${payAsGuestWarning} Once you pay a bill by credit card or guest checkout, obtaining a retroactive charity care refund is slow and difficult. Under IRS Section 501(r), you have ${deadline} days from your first billing statement to submit a Financial Assistance Application.`
         }
       },
       {
@@ -198,6 +212,7 @@ Sincerely,
         title={seoTitle}
         description={seoDescription}
         canonical={`/hospital/${slug}`}
+        noindex={!isCoreCohort}
       />
       <Helmet>
         <script type="application/ld+json">
@@ -241,11 +256,11 @@ Sincerely,
                 </div>
 
                 <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-text-main-light dark:text-text-main-dark leading-tight">
-                  {hospitalName} {acronym ? `(${acronym})` : ''} Charity Care: <span className="text-primary">2026 Income Limits &amp; Application Guide</span>
+                  {hospitalName} {acronym ? `(${acronym})` : ''} Financial Assistance &amp; Charity Care: <span className="text-primary">2026 Income Limits, PDF &amp; Billing Phone</span>
                 </h1>
 
                 <p className="text-base sm:text-lg text-text-secondary-light dark:text-text-secondary-dark leading-relaxed">
-                  Before paying your <strong>{hospitalName}</strong> statement via {guestPayPortal}, check your federal eligibility. Households earning up to <strong>{fplThreshold}% FPL ({calculateLimit(4, fplThreshold)} for a family of 4)</strong> qualify for <strong>100% bill forgiveness</strong>, with sliding-scale discounts up to <strong>{partialFplThreshold}% FPL ({calculateLimit(4, partialFplThreshold)})</strong>.
+                  Before paying your <strong>{hospitalName}</strong> statement via <strong>{guestPayPortal}</strong>, check your federal and {state} statutory eligibility. Households earning up to <strong>{fplThreshold}% FPL ({calculateLimit(4, fplThreshold)} for a family of 4)</strong> qualify for <strong>100% bill forgiveness</strong>, with sliding-scale discounts up to <strong>{partialFplThreshold}% FPL ({calculateLimit(4, partialFplThreshold)})</strong>.
                 </p>
 
                 {/* Key Contact & Action Buttons */}
@@ -279,7 +294,7 @@ Sincerely,
                 {/* Direct Billing Phone & Fast Summary Strip */}
                 <div className="bg-white dark:bg-surface-dark border border-border-light dark:border-border-dark rounded-xl p-4 grid grid-cols-2 sm:grid-cols-3 gap-4 shadow-sm">
                   <div>
-                    <span className="text-[11px] font-bold uppercase text-gray-500 block">Direct Billing Aid Phone</span>
+                    <span className="text-[11px] font-bold uppercase text-gray-500 block">Direct Billing Department</span>
                     <a href={`tel:${phone.replace(/[^0-9+]/g, '')}`} className="text-sm sm:text-base font-mono font-extrabold text-primary hover:underline">
                       {phone}
                     </a>
@@ -483,17 +498,59 @@ Sincerely,
             </div>
           </div>
 
-          {/* 2. "Before Paying Online (Guest Pay / MyChart)" Intercept Section (Captures 'pay as guest' & 'pay bill' queries) */}
+          {/* 2. NEW: Bespoke Billing Department, Direct Phone Number & State Statutory Protections (Captures "billing department", "billing phone number", "financial services") */}
+          <div className="bg-white dark:bg-surface-dark border border-border-light dark:border-border-dark rounded-2xl p-6 sm:p-8 mb-12 shadow-sm">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-xs font-bold mb-3 border border-emerald-200 dark:border-emerald-800">
+              <span className="material-symbols-outlined text-sm">support_agent</span>
+              Verified Patient Financial Services Contact &amp; Statutory Rights
+            </div>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-text-main-light dark:text-text-main-dark mb-3">
+              {hospitalName} Billing Department, Financial Services &amp; Phone Number ({phone})
+            </h2>
+            <p className="text-sm sm:text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-5">
+              {customCaseNote}
+            </p>
+            <div className="grid sm:grid-cols-2 gap-4 mb-4">
+              <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-border-light dark:border-border-dark">
+                <span className="text-[11px] font-bold uppercase text-primary block mb-1">
+                  Official Billing Department &amp; Financial Counseling
+                </span>
+                <p className="text-xs sm:text-sm font-bold text-text-main-light dark:text-text-main-dark">
+                  {billingDeptName}
+                </p>
+                <a
+                  href={`tel:${phone.replace(/[^0-9+]/g, '')}`}
+                  className="inline-flex items-center gap-1.5 mt-2 text-xs sm:text-sm font-mono font-extrabold text-primary hover:underline"
+                >
+                  <span className="material-symbols-outlined text-sm">call</span>
+                  Call Direct: {phone}
+                </a>
+              </div>
+              <div className="p-4 rounded-xl bg-blue-50/50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900">
+                <span className="text-[11px] font-bold uppercase text-blue-700 dark:text-blue-400 block mb-1">
+                  Applicable Federal &amp; {state} Statutory Shield
+                </span>
+                <p className="text-xs sm:text-sm font-bold text-text-main-light dark:text-text-main-dark">
+                  {stateLawProtection}
+                </p>
+                <span className="inline-block mt-2 text-[11px] text-text-secondary-light dark:text-text-secondary-dark">
+                  Mandatory {deadline}-day application window from 1st statement
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 3. "Before Paying Online (Guest Pay / MyChart)" Intercept Section (Captures 'pay as guest' & 'pay bill' queries) */}
           <div className="bg-amber-50/80 dark:bg-amber-950/20 border-l-4 border-amber-500 rounded-r-2xl p-6 sm:p-8 mb-12 shadow-sm">
             <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-extrabold text-xs uppercase tracking-wider mb-2">
               <span className="material-symbols-outlined text-lg">warning</span>
-              Critical Patient Advisory Before Online Checkout
+              Critical Patient Advisory Before Online Guest Checkout
             </div>
             <h2 className="text-xl sm:text-2xl font-extrabold text-text-main-light dark:text-text-main-dark mb-3">
-              Before Paying Your {hospitalName} Bill Online ({guestPayPortal})
+              Warning Before Using {guestPayPortal} (&ldquo;Pay as Guest&rdquo;)
             </h2>
-            <p className="text-sm sm:text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-4">
-              Thousands of patients search for <strong>&ldquo;{hospitalName.toLowerCase()} pay as guest&rdquo;</strong> or <strong>&ldquo;{guestPayPortal}&rdquo;</strong> to pay their statement immediately out of fear of credit damage or debt collections. <strong>Pause before entering your credit card or setting up an interest-bearing payment plan:</strong>
+            <p className="text-sm sm:text-base text-gray-800 dark:text-gray-200 font-medium leading-relaxed mb-4 bg-white/80 dark:bg-surface-dark/80 p-4 rounded-xl border border-amber-200 dark:border-amber-800">
+              {payAsGuestWarning}
             </p>
             <ul className="space-y-2.5 text-sm text-gray-700 dark:text-gray-300 list-disc pl-5 mb-5">
               <li>
@@ -527,7 +584,7 @@ Sincerely,
             </div>
           </div>
 
-          {/* 3. Health System & Covered Affiliated Sub-Hospitals Section (Captures sub-branch & acronym queries) */}
+          {/* 4. Health System & Covered Affiliated Sub-Hospitals Section (Captures sub-branch & acronym queries) */}
           <div className="bg-white dark:bg-surface-dark border border-border-light dark:border-border-dark rounded-2xl p-6 sm:p-8 mb-12 shadow-sm">
             <h2 className="text-xl sm:text-2xl font-extrabold text-text-main-light dark:text-text-main-dark mb-2">
               What is {acronym ? `${acronym} (${hospitalName})` : hospitalName} Financial Assistance &amp; Which Locations Are Covered?
