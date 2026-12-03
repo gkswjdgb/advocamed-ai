@@ -26,6 +26,8 @@ const staticPages = [
   { path: '/terms', priority: '0.6', changefreq: 'monthly' }
 ];
 
+const coreHospitals = hospitals.filter(h => h.is_core_cohort !== false);
+
 const generateSitemap = () => {
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -41,17 +43,17 @@ ${blogIds.map(id => `  <url>
     <changefreq>weekly</changefreq>
     <priority>${id.includes('2026') ? '0.9' : '0.8'}</priority>
   </url>`).join('\n')}
-${hospitals.map(h => `  <url>
+${coreHospitals.map(h => `  <url>
     <loc>${DOMAIN}/hospital/${h.slug}</loc>
     <lastmod>${today}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
   </url>`).join('\n')}
 </urlset>`;
 
   const publicPath = path.resolve(__dirname, '../public/sitemap.xml');
   fs.writeFileSync(publicPath, sitemap);
-  console.log(`✅ Sitemap updated! Total URLs: ${staticPages.length + blogIds.length + hospitals.length}`);
+  console.log(`✅ Sitemap updated! Total Indexed URLs: ${staticPages.length + blogIds.length + coreHospitals.length} (${coreHospitals.length} Core Cohort Hospitals; ${hospitals.length - coreHospitals.length} noindex tail hospitals excluded).`);
 };
 
 generateSitemap();
