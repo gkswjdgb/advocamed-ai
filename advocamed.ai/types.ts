@@ -71,6 +71,11 @@ export interface Hospital {
   physician_fees_covered?: string; // Whether emergency/employed physician groups are covered under the FAP
   affiliated_hospitals?: string[]; // Sub-hospitals covered by this Health System's FAP
   guest_pay_portal?: string; // e.g., "MyChart Guest Pay", "PatientPortal Pay"
+  is_core_cohort?: boolean; // True for Top 24 Core Cohort (indexed + deep primary source), false for tail (noindex, follow)
+  billing_department_name?: string; // Exact billing office & hours for "billing department" / "billing phone number" queries
+  state_law_protection?: string; // State-specific medical debt / charity care statute (e.g., NY HFAL, TX SB 490, MD HSCRC, CA AB 1020)
+  custom_case_note?: string; // Unique non-templated primary-source clinical/financial insight for this hospital system
+  pay_as_guest_warning?: string; // Specific warning for "[hospital] pay as guest" queries (e.g., hopkinsmedicine.org pay as guest)
   policy_summary?: string;
   financial_aid_url?: string;
   application_url?: string; // Direct link to PDF or Form
