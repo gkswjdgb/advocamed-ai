@@ -5,11 +5,13 @@ interface SEOProps {
   title: string;
   description: string;
   canonical?: string;
+  noindex?: boolean;
 }
 
-export default function SEO({ title, description, canonical }: SEOProps) {
+export default function SEO({ title, description, canonical, noindex = false }: SEOProps) {
   const siteUrl = 'https://www.advocamed.com';
   const fullUrl = canonical ? `${siteUrl}${canonical}` : siteUrl;
+  const formattedTitle = title.includes('AdvocaMed') || title.length > 62 ? title : `${title} | AdvocaMed.ai`;
 
   // Array of JSON-LD schemas
   const jsonLdSchemas = [
@@ -58,8 +60,16 @@ export default function SEO({ title, description, canonical }: SEOProps) {
   return (
     <Helmet>
       {/* Standard Meta Tags */}
-      <title>{title} | AdvocaMed.ai</title>
+      <title>{formattedTitle}</title>
       <meta name="description" content={description} />
+      <meta
+        name="robots"
+        content={
+          noindex
+            ? 'noindex, follow'
+            : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+        }
+      />
       <link rel="canonical" href={fullUrl} />
 
       {/* Open Graph (Facebook/LinkedIn) */}
